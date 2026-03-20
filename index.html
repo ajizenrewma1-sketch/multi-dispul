@@ -3,267 +3,191 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบจัดการข้อมูลทะเบียนรถ</title>
+    <title>Registration Correction Tool</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap');
         body {
             font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
         }
-        /* Animation สำหรับ Toast */
-        .toast-in {
-            animation: slideUp 0.3s ease-out forwards;
+        .output-card {
+            transition: all 0.3s ease;
         }
-        @keyframes slideUp {
-            from { transform: translateY(100%); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
+        .output-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .hidden-item {
+            display: none !important;
         }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen p-4 md:p-10">
-
-    <div class="max-w-5xl mx-auto">
-        <!-- Header -->
-        <div class="mb-8 text-center md:text-left">
-            <h1 class="text-3xl font-bold text-slate-800">ระบบจัดการข้อมูลทะเบียน</h1>
-            <p class="text-slate-500">จัดการข้อมูลทะเบียนที่คลาดเคลื่อน (แสดงผลทันทีที่พิมพ์)</p>
-        </div>
-
-        <!-- Input Section -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                <!-- ช่องที่ 1: ทะเบียนที่ผิด -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">ทะเบียนที่ผิด</label>
-                    <input type="text" id="wrongPlate" oninput="updateRealTime()" placeholder="ระบุทะเบียนที่ผิด" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none transition">
-                </div>
-
-                <!-- ช่องที่ 2: ทะเบียนที่ถูก -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">ทะเบียนที่ถูก</label>
-                    <input type="text" id="rightPlate" oninput="updateRealTime()" placeholder="ระบุทะเบียนที่ถูก" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none transition">
-                </div>
-
-                <!-- ช่องที่ 3: รายการผ่านทาง -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">รายการผ่านทาง</label>
-                    <input type="text" id="passingData" oninput="updateRealTime()" placeholder="เช่น 25/12/2566 10:00:12.345" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none transition">
-                </div>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-4">โปรแกรมจัดการข้อมูลทะเบียนรถ</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <!-- Input Correct Plates -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">ทะเบียนที่ถูก (ใส่หลายรายการแยกตามบรรทัด)</label>
+                <textarea id="correctPlates" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" placeholder="เช่น กข 1234&#10;คต 5678"></textarea>
             </div>
-
-            <!-- Buttons Grid -->
-            <div class="flex flex-wrap gap-4 justify-between border-t pt-6">
-                <div>
-                    <button onclick="clearAllFields()" class="text-slate-500 hover:text-red-600 font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                        ล้างข้อมูล
-                    </button>
-                </div>
-                <div class="flex flex-wrap gap-4">
-                    <button onclick="setMode('เป็นการ')" id="btn-เป็นการ" class="mode-btn bg-slate-200 hover:bg-orange-500 hover:text-white text-slate-700 font-bold py-2.5 px-6 rounded-lg transition-all active:scale-95">
-                        เป็นการ
-                    </button>
-                    <button onclick="setMode('จากการ')" id="btn-จากการ" class="mode-btn bg-slate-200 hover:bg-purple-600 hover:text-white text-slate-700 font-bold py-2.5 px-6 rounded-lg transition-all active:scale-95">
-                        จากการ
-                    </button>
-                    <button onclick="setMode('เห็นควร')" id="btn-เห็นควร" class="mode-btn bg-blue-600 text-white font-bold py-2.5 px-8 rounded-lg shadow-md transition-all active:scale-95">
-                        เห็นควร
-                    </button>
-                </div>
+            <!-- Input Wrong Plates -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">ทะเบียนที่ผิด (ใส่หลายรายการแยกตามบรรทัด)</label>
+                <textarea id="wrongPlates" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" placeholder="เช่น งห 9999&#10;จจ 0000"></textarea>
             </div>
         </div>
 
-        <!-- Result Display Section -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative">
-            <div class="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-                <h3 class="font-semibold text-slate-700">ผลการตรวจสอบล่าสุด</h3>
-                <div class="flex gap-2">
-                    <button onclick="copyPassingDateTime()" class="text-slate-600 hover:text-slate-800 text-sm font-medium flex items-center gap-1 bg-white px-3 py-1 rounded-md transition border border-slate-200 shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        คัดลอกวัน/เวลาผ่านทาง
-                    </button>
-                    <button onclick="copyAllData()" class="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-md transition border border-blue-100 shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                        </svg>
-                        คัดลอกข้อมูล
-                    </button>
-                </div>
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-3 mb-8">
+            <button onclick="generate('เป็นการ')" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition active:scale-95 shadow-md">
+                เป็นการ
+            </button>
+            <button onclick="generate('จากการ')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-6 rounded-lg transition active:scale-95 shadow-md">
+                จากการ
+            </button>
+            <button onclick="generate('เห็นควร')" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-6 rounded-lg transition active:scale-95 shadow-md">
+                เห็นควร
+            </button>
+            <button onclick="clearAll()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-6 rounded-lg transition active:scale-95">
+                ล้างข้อมูล
+            </button>
+        </div>
+
+        <!-- Search Section -->
+        <div class="mb-4 relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
             </div>
-            <div id="resultContainer" class="p-6 space-y-4 bg-slate-50">
-                <!-- Content will be injected here -->
-            </div>
+            <input type="text" id="searchInput" onkeyup="filterResults()" placeholder="ค้นหาทะเบียนในรายการที่แสดงผล..." class="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+        </div>
+
+        <!-- Result Section -->
+        <div id="resultArea" class="space-y-4">
+            <!-- Results will appear here -->
         </div>
     </div>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
-
     <script>
-        let currentMode = 'เห็นควร'; // Default mode
-        let processedPassingDateTime = ''; // เก็บค่ารายการผ่านทางที่แปลงแล้ว
+        function generate(type) {
+            const correctInput = document.getElementById('correctPlates').value.trim();
+            const wrongInput = document.getElementById('wrongPlates').value.trim();
+            const resultArea = document.getElementById('resultArea');
 
-        function showToast(message) {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            toast.className = "bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl text-sm font-medium mb-4 toast-in flex items-center gap-2";
-            toast.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                </svg>
-                ${message}
-            `;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(20px)';
-                toast.style.transition = 'all 0.3s ease-in';
-                setTimeout(() => toast.remove(), 300);
-            }, 2000);
-        }
-
-        function convertToAD(inputStr) {
-            if (!inputStr) return "";
-            
-            let match = inputStr.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-            if (!match) return inputStr;
-
-            let d = match[1];
-            let m = match[2];
-            let y = parseInt(match[3]);
-
-            if (y > 2500) y -= 543;
-
-            let result = inputStr.replace(match[0], `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`);
-            
-            let decimalMatch = result.match(/\.\d+/);
-            if (decimalMatch) {
-                result = result.replace(decimalMatch[0], '');
+            if (!correctInput || !wrongInput) {
+                const message = 'กรุณากรอกข้อมูลทะเบียนทั้งที่ถูกและผิด';
+                const toast = document.createElement('div');
+                toast.className = "fixed bottom-5 right-5 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-bounce text-center";
+                toast.innerText = message;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+                return;
             }
 
-            return result;
+            // ล้างข้อมูลเก่าออกก่อนเริ่มสร้างใหม่ (เพื่อให้แสดงเฉพาะครั้งล่าสุด)
+            resultArea.innerHTML = '';
+
+            const correctList = correctInput.split('\n').map(s => s.trim()).filter(s => s);
+            const wrongList = wrongInput.split('\n').map(s => s.trim()).filter(s => s);
+
+            const maxLength = Math.max(correctList.length, wrongList.length);
+            
+            const batchContainer = document.createElement('div');
+            batchContainer.className = "mt-6 border-t pt-4 batch-group";
+            
+            const batchTitle = document.createElement('h3');
+            batchTitle.className = "text-sm font-bold text-gray-400 mb-3 uppercase tracking-wider flex justify-between";
+            batchTitle.innerHTML = `
+                <span>กลุ่มข้อมูล: ${type}</span>
+                <span class="text-xs font-normal">${new Date().toLocaleTimeString()}</span>
+            `;
+            batchContainer.appendChild(batchTitle);
+
+            for (let i = 0; i < maxLength; i++) {
+                const correct = correctList[i] || "-";
+                const wrong = wrongList[i] || "-";
+                let message = "";
+
+                if (type === 'เป็นการ') {
+                    message = `เป็นการอนุมัติรายการคลาดเคลื่อน\nทะเบียนผิด ${wrong}\nทะเบียนที่ถูก ${correct}`;
+                } else if (type === 'จากการ') {
+                    message = `จากการตรวจสอบเป็นการอนุมัติคลาดเคลื่อน\nทะเบียนผิด ${wrong}\nทะเบียนที่ถูก ${correct}`;
+                } else if (type === 'เห็นควร') {
+                    message = `เห็นควรดำเนินการแก้ไขเนื่องจากอนุมัติผิด\nทะเบียนผิด ${wrong}\nทะเบียนที่ถูก ${correct}`;
+                }
+
+                const card = document.createElement('div');
+                card.className = "output-card result-item bg-gray-50 border-l-4 p-4 rounded-r-lg mb-2 whitespace-pre-wrap text-gray-700 relative group";
+                
+                if (type === 'เป็นการ') card.classList.add('border-blue-500');
+                if (type === 'จากการ') card.classList.add('border-emerald-500');
+                if (type === 'เห็นควร') card.classList.add('border-amber-500');
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="text-sm md:text-base leading-relaxed content-text">${message}</div>
+                        <button onclick="copyText(this)" class="opacity-0 group-hover:opacity-100 transition bg-white border px-2 py-1 rounded text-xs text-blue-600 hover:bg-blue-50 shrink-0 ml-2">
+                            คัดลอก
+                        </button>
+                    </div>
+                `;
+                batchContainer.appendChild(card);
+            }
+
+            resultArea.appendChild(batchContainer);
+            
+            // กรองผลลัพธ์ทันทีตามคำค้นหาที่อาจค้างอยู่
+            filterResults();
         }
 
-        function setMode(mode) {
-            currentMode = mode;
-            
-            // UI Feedback for buttons
-            const buttons = document.querySelectorAll('.mode-btn');
-            buttons.forEach(btn => {
-                btn.classList.remove('bg-orange-500', 'bg-purple-600', 'bg-blue-600', 'text-white');
-                btn.classList.add('bg-slate-200', 'text-slate-700');
+        function filterResults() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const items = document.querySelectorAll('.result-item');
+            const groups = document.querySelectorAll('.batch-group');
+
+            items.forEach(item => {
+                const text = item.querySelector('.content-text').innerText.toLowerCase();
+                if (text.includes(query)) {
+                    item.classList.remove('hidden-item');
+                } else {
+                    item.classList.add('hidden-item');
+                }
             });
 
-            const activeBtn = document.getElementById(`btn-${mode}`);
-            activeBtn.classList.remove('bg-slate-200', 'text-slate-700');
-            if(mode === 'เป็นการ') activeBtn.classList.add('bg-orange-500', 'text-white');
-            if(mode === 'จากการ') activeBtn.classList.add('bg-purple-600', 'text-white');
-            if(mode === 'เห็นควร') activeBtn.classList.add('bg-blue-600', 'text-white');
-
-            updateRealTime();
+            groups.forEach(group => {
+                const visibleItems = group.querySelectorAll('.result-item:not(.hidden-item)');
+                if (visibleItems.length === 0) {
+                    group.classList.add('hidden-item');
+                } else {
+                    group.classList.remove('hidden-item');
+                }
+            });
         }
 
-        function clearAllFields() {
-            document.getElementById('wrongPlate').value = "";
-            document.getElementById('rightPlate').value = "";
-            document.getElementById('passingData').value = "";
-            processedPassingDateTime = '';
-            updateRealTime();
-            showToast('🗑️ ล้างข้อมูลเรียบร้อยแล้ว');
-        }
-
-        function updateRealTime() {
-            const wrongPlate = document.getElementById('wrongPlate').value.trim();
-            const rightPlate = document.getElementById('rightPlate').value.trim();
-            const rawPassingData = document.getElementById('passingData').value.trim();
-            const container = document.getElementById('resultContainer');
-
-            // หากไม่มีข้อมูลเลยให้โชว์ Placeholder
-            if (!wrongPlate && !rightPlate && !rawPassingData) {
-                container.innerHTML = `<div id="noDataPlaceholder" class="text-center py-10 text-slate-400">กรุณากรอกข้อมูลเพื่อเริ่มการตรวจสอบ</div>`;
-                processedPassingDateTime = '';
-                return;
-            }
-
-            processedPassingDateTime = convertToAD(rawPassingData);
-            
-            // เวลาอัปเดตปัจจุบันสำหรับแสดงผลใน Footer เท่านั้น
-            const currentTime = new Date().toLocaleTimeString('th-TH', { hour12: false });
-
-            let header = "";
-            if (currentMode === 'จากการ') {
-                header = "จากการตรวจสอบเป็นการอนุมัติคลาดเคลื่อน";
-            } else if (currentMode === 'เป็นการ') {
-                header = "เป็นการอนุมัติรายการคลาดเคลื่อน";
-            } else {
-                header = "เห็นควรดำเนินการแก้ไขข้อมูล";
-            }
-
-            const fullDisplayMessage = `${header}\nทะเบียนผิด ${wrongPlate}\nทะเบียนที่ถูก ${rightPlate}\nรายการผ่านทาง ${processedPassingDateTime}`;
-            const copyOnlyMessage = `${header}\nทะเบียนผิด ${wrongPlate}\nทะเบียนที่ถูก ${rightPlate}`;
-
-            container.innerHTML = `
-                <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500 relative transition-all" data-copytext="${copyOnlyMessage}">
-                    <div class="text-slate-800 text-sm md:text-base leading-relaxed whitespace-pre-wrap font-medium">${fullDisplayMessage}</div>
-                    <div class="text-[10px] text-slate-400 mt-4 italic text-right border-t pt-2">อัปเดตล่าสุด: ${currentTime}</div>
-                </div>
-            `;
-        }
-
-        function copyPassingDateTime() {
-            if (!processedPassingDateTime) {
-                showToast('⚠️ ไม่มีข้อมูลรายการผ่านทางให้คัดลอก');
-                return;
-            }
-
+        function copyText(btn) {
+            const text = btn.parentElement.querySelector('.content-text').innerText.trim();
             const el = document.createElement('textarea');
-            el.value = processedPassingDateTime;
+            el.value = text;
             document.body.appendChild(el);
             el.select();
-            
-            try {
-                document.execCommand('copy');
-                showToast('📅 คัดลอกวัน/เวลาผ่านทางเรียบร้อยแล้ว');
-            } catch (err) {
-                showToast('❌ ไม่สามารถคัดลอกได้');
-            }
-            
+            document.execCommand('copy');
             document.body.removeChild(el);
+            
+            const originalText = btn.innerText;
+            btn.innerText = 'คัดลอกแล้ว!';
+            setTimeout(() => btn.innerText = originalText, 1500);
         }
 
-        function copyAllData() {
-            const container = document.getElementById('resultContainer');
-            const dataItem = container.querySelector('[data-copytext]');
-            
-            if (!dataItem) {
-                showToast('⚠️ ไม่มีข้อมูลให้คัดลอก');
-                return;
-            }
-
-            const textToCopy = dataItem.getAttribute('data-copytext');
-
-            const el = document.createElement('textarea');
-            el.value = textToCopy.trim();
-            document.body.appendChild(el);
-            el.select();
-            
-            try {
-                document.execCommand('copy');
-                showToast('📋 คัดลอกข้อมูลทะเบียนเรียบร้อยแล้ว');
-            } catch (err) {
-                showToast('❌ ไม่สามารถคัดลอกได้');
-            }
-            
-            document.body.removeChild(el);
+        function clearAll() {
+            document.getElementById('correctPlates').value = '';
+            document.getElementById('wrongPlates').value = '';
+            document.getElementById('resultArea').innerHTML = '';
+            document.getElementById('searchInput').value = '';
         }
-
-        // Initialize display on load
-        window.onload = updateRealTime;
     </script>
 </body>
 </html>
